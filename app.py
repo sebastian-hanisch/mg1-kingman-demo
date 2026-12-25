@@ -40,8 +40,8 @@ def _min(x):
 st.title("📏 M/G/1 und Kingman: Streuung kostet Wartezeit")
 st.markdown(
     """
-Bisher war die Abfertigung **exponentiell** und die Ankunft **Poisson**. Echte Gates sind regelmäßiger (feste Abfertigung, Termine) oder unregelmäßiger (lange
-Ausreißer, Pulks). In Stück 8 hing der **Verlust** nicht von der Streuung ab; das **Warten** tut es, und zwar **linear**: Die Formel von **Pollaczek und Khinchine** sagt für
+Bisher war die Abfertigung **exponentiell** und die Ankunft **Poisson**. Ein Gate kann regelmäßiger (feste Abfertigung, Termine) oder unregelmäßiger (lange
+Ausreißer, Pulks) arbeiten. In Stück 8 hing der **Verlust** (bei Poisson-Ankünften) nicht von der Streuung der Dauer ab; das **Warten** tut es, und zwar **linear**: Die Formel von **Pollaczek und Khinchine** sagt für
 eine Spur mit Poisson-Ankünften Wq = ρ/(1 − ρ) · **(1 + cs²)/2** · mittlere Dauer. Feste Dauer halbiert die Wartezeit gegenüber exponentieller, eine Dauer mit cs² = 4 macht sie 2,5-mal so lang wie bei exponentieller (5-mal so lang wie bei fester) Dauer. **Kingman** ergänzt die Streuung der Ankünfte: (ca² + cs²)/2, symmetrisch, als Näherung für starke Auslastung.
 """
 )
@@ -146,7 +146,7 @@ st.info(
     f"Die Näherung sagt {_min(live['approx'])}.{note}"
 )
 st.caption(
-    f"Ein Live-Lauf ist kurz ({C.fmt_int(C.LIVE_CUSTOMERS)} Kunden): bei stark streuender Dauer und hoher Auslastung streut er um Zehntel des Werts. Die Studie unten mittelt je "
+    f"Ein Live-Lauf ist kurz ({C.fmt_int(C.LIVE_CUSTOMERS)} Kunden): bei einer Spur, Poisson-Ankünften und cs² = 4 beträgt seine relative Streuung rund 5 % bei 80 % und rund 16 % bei 95 % Auslastung. Die Studie unten mittelt je "
     f"{C.STUDY_REPS} Läufe à {C.fmt_int(C.STUDY_CUSTOMERS)} Kunden."
 )
 
@@ -175,7 +175,8 @@ st.markdown("| Ankünfte | Dauer | Simulation | Näherung | Fehler der Näherung
 d_cell = study_cell(pre, 1, 50, 0.0, 1.0)
 d_hi = study_cell(pre, 1, 95, 0.0, 1.0)
 st.info(
-    f"Die Näherung ist für Poisson-Ankünfte (ca² = 1) bei einer Spur exakt; sonst überschätzt sie meist. Bei glatten Ankünften und exponentieller Dauer (D/M/1, eine Spur) "
+    f"Die Näherung ist für Poisson-Ankünfte (ca² = 1) bei einer Spur exakt. Über alle Auslastungen der Studie: Bei glatten oder stoßweisen Ankünften und einer Spur überschätzt sie in 16 von 21 Zellen mit Wartezeit; bei vier "
+    f"Spuren überschätzt sie bei glatten Ankünften alle 9 Zellen und unterschätzt bei stoßweisen 11 von 12. Bei glatten Ankünften und exponentieller Dauer (D/M/1, eine Spur) "
     f"liegt sie bei Auslastung 50 % {C.fmt_signed_pct(approx_error(d_cell))} und bei 95 % {C.fmt_signed_pct(approx_error(d_hi))} neben der Simulation: Kingman ist eine Näherung "
     "für **starke Auslastung**."
 )
@@ -199,20 +200,20 @@ st.markdown(
     """
 | Annahme | Was passiert, wenn sie verletzt ist | Wer setzt an |
 |---|---|---|
-| **Zwischenankünfte und Dauern sind unabhängig und unkorreliert** | Kingman kennt nur die Varianz; Wellen, Fähren-Pulks und Serien langer Abfertigungen (Autokorrelation) machen die Wartezeit länger, als die Formel sagt. | **[Zeitvariable Ankünfte](https://sebastianhanisch-time-varying-arrivals-demo.streamlit.app/)** |
+| **Zwischenankünfte und Dauern sind unabhängig und unkorreliert** | Kingman kennt nur die Varianz; Wellen, Fähren-Pulks und Serien langer Abfertigungen (Autokorrelation) kommen weder in den Formeln noch in der Simulation vor. | **[Zeitvariable Ankünfte](https://sebastianhanisch-time-varying-arrivals-demo.streamlit.app/)** |
 | **Alle Lkw gleich wichtig** | Eilige Lkw überholen: Für sie wird die Wartezeit kürzer, für die anderen länger; die Mittelwerte hier gelten für alle zusammen. | **[Prioritätsklassen](https://sebastianhanisch-priority-queue-demo.streamlit.app/)** |
-| **Ein Gate** | In Netzen verändert jede Station die Streuung des Stroms (Ausgangsstrom ist nicht Poisson); Kingman gilt je Station nur mit angepasstem ca². | **[Jackson-Netze](https://sebastianhanisch-jackson-network-demo.streamlit.app/)** |
+| **Ein Gate** | In Netzen kommt der Zulauf einer Station aus einer anderen; in der Jackson-Netz-Demo sind die Abgänge einer Station mit einem Gerät nur bei exponentieller Dauer wieder Poisson. Kingman braucht je Station das ca² ihres Zulaufs. | **[Jackson-Netze](https://sebastianhanisch-jackson-network-demo.streamlit.app/)** |
 | **Geduldige Lkw, unbegrenzter Warteraum** | Mit Abwanderung oder begrenztem Aufstellplatz ändert sich die Kennzahl: Verlust statt Warten. | **[Erlang A](https://sebastianhanisch-erlang-a-demo.streamlit.app/)** und **[Erlang B](https://sebastianhanisch-erlang-b-demo.streamlit.app/)** |
-| **Mehrere Spuren: Allen-Cunneen** | Bei geringer Last ist die Näherung relativ ungenau (der absolute Fehler bleibt winzig); ihr Vorteil liegt bei hoher Last. | kein Folgestück |
+| **Mehrere Spuren: Allen-Cunneen** | Bei geringer Last ist die Näherung relativ ungenau (bei Auslastung 50 % absolut höchstens 0.3 min); bei 95 % liegen alle Zellen mit Wartezeit innerhalb von ±11.1 %. | kein Folgestück |
 | **Nur die mittlere Wartezeit** | Quantile (90 % der Lkw warten höchstens …) brauchen die ganze Verteilung; hier nicht abgebildet. | kein Folgestück |
 """
 )
 st.caption(
     "Verwandt im Portfolio: [markov-queue-demo](https://sebastianhanisch-markov-queue-demo.streamlit.app/) (Zusatzstück: Phasen-Ketten für Erlang-Dauern ergeben genau die Pollaczek-Khinchine-Wartezeit), [mm1-queue-demo](https://sebastianhanisch-mm1-queue-demo.streamlit.app/) (Stück 1: eine Spur, feste Dauer halbiert die Wartezeit), "
     "[mmc-queue-demo](https://sebastianhanisch-mmc-queue-demo.streamlit.app/) (Stück 3: mehrere Spuren, Erlang C als Basis der Näherung), "
-    "[erlang-b-demo](https://sebastianhanisch-erlang-b-demo.streamlit.app/) (Stück 8: der Verlust ist unempfindlich gegen die Streuung, das Warten nicht), "
+    "[erlang-b-demo](https://sebastianhanisch-erlang-b-demo.streamlit.app/) (Stück 8: der Verlust ist bei Poisson-Ankünften unempfindlich gegen die Streuung der Dauer, das Warten nicht), "
     "[output-analysis-demo](https://sebastianhanisch-output-analysis-demo.streamlit.app/) (Stück 2: Konfidenzintervalle und Aufwand) und die Hafen-Demo "
-    "[truck-appointment-demo](https://sebastianhanisch-truck-appointment-demo.streamlit.app/) (Terminvergabe erzeugt glatte Ankünfte, ca² < 1)."
+    "[truck-appointment-demo](https://sebastianhanisch-truck-appointment-demo.streamlit.app/) (Terminplanung am Tor; ein ca² wird dort nicht berechnet)."
 )
 
 st.markdown("---")

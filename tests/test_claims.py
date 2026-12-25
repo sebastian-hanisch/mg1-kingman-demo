@@ -97,7 +97,7 @@ def test_effort_for_five_percent_precision():
 
 
 def test_noise_level_of_the_study_quoted_in_readme():
-    """README: Die relative Streuung eines 1.5-Mio-Laufs beträgt höchstens 8.2 % (Mittel aus 6 Läufen: 3.3 %), meist unter 3 %."""
+    """README: Die relative Streuung eines 1.5-Mio-Laufs beträgt höchstens 8.2 % (Mittel aus 6 Läufen: 3.3 %), in den meisten Zellen unter 3 % (Zählung: nächste Tests)."""
     sds = [E.cell_rel_sd(x) for x in PRE["study"] if E.cell_rel_sd(x) == E.cell_rel_sd(x)]
     assert pct(max(sds), 1) == 8.2 and round(100 * max(sds) / 6 ** 0.5, 1) == 3.3
     assert sum(1 for x in sds if x < 0.03) >= 0.7 * len(sds)
@@ -126,3 +126,24 @@ def test_default_live_run_numbers():
     r = E.live_report(1, 80, 1.0, 4.0, 35)
     assert round(F.to_minutes(r["wait_sim"]), 2) == 32.01 and round(F.to_minutes(r["exact"]), 2) == 30.0
     assert round(100 * (r["wait_sim"] / r["exact"] - 1), 1) == 6.7 and round(r["wait_sim"] / r["mm"], 2) == 2.67 and round(100 * r["sim"].wait_prob, 1) == 81.2
+
+
+def test_direction_of_the_approximation_error():
+    """README und App: bei einer Spur und glatten oder stoßweisen Ankünften überschätzt die Näherung 16 von 21 Zellen mit Wartezeit; bei vier Spuren alle 9 glatten, und
+    sie unterschätzt 11 von 12 stoßweisen (Ausnahme: 95 %, cs² = 4)."""
+    errs = lambda c, arrivals: [E.approx_error(cell(c, r, a, s)) for a in arrivals for r in C.STUDY_RHO_PCT for s in C.STUDY_CS2
+                                if E.approx_error(cell(c, r, a, s)) is not None]
+    one = errs(1, (0.0, 4.0))
+    assert len(one) == 21 and sum(e > 0 for e in one) == 16
+    smooth, bursty = errs(4, (0.0,)), errs(4, (4.0,))
+    assert len(smooth) == 9 and all(e > 0 for e in smooth)
+    assert len(bursty) == 12 and sum(e < 0 for e in bursty) == 11 and pct(E.approx_error(cell(4, 95, 4.0, 4.0)), 1) == 0.1
+
+
+def test_noise_of_one_live_run_and_count_of_quiet_cells():
+    """README und App: ein Lauf mit 150 000 Kunden (eine Spur, Poisson-Ankünfte, cs² = 4) streut relativ rund 5 % bei 80 % und rund 16 % bei 95 % Auslastung;
+    in 53 von 66 Studienzellen mit Wartezeit liegt die relative Streuung eines 1.5-Mio-Laufs unter 3 %."""
+    noise = [E.cell_rel_sd(E.effort_cell(PRE, 1, r, 4.0)) * (C.EFFORT_CUSTOMERS / C.LIVE_CUSTOMERS) ** 0.5 for r in (80, 95)]
+    assert [round(100 * x) for x in noise] == [5, 16]
+    sds = [E.cell_rel_sd(x) for x in PRE["study"] if E.cell_rel_sd(x) == E.cell_rel_sd(x)]
+    assert len(sds) == 66 and sum(x < 0.03 for x in sds) == 53
